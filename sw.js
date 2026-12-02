@@ -4,7 +4,7 @@
    worship presentations run reliably even without internet.
    ============================================================ */
 
-const CACHE_NAME = 'presenter-pro-shell-v17';
+const CACHE_NAME = 'presenter-pro-shell-v18';
 
 const APP_ASSETS = [
   './',
@@ -15,7 +15,7 @@ const APP_ASSETS = [
   './remote.html',
   './css/styles.css?v=16',
   './js/config.js',
-  './js/app.js?v=44',
+  './js/app.js?v=45',
   './js/store.js?v=16',
   './js/render.js?v=16',
   './js/live.js?v=16',
@@ -26,6 +26,7 @@ const APP_ASSETS = [
   './js/bible.js?v=7',
   './js/bible-offline.js?v=1',
   './js/tools.js?v=2',
+  './js/ai.js?v=1',
   './js/videos.js?v=6',
   './js/audio.js?v=1',
   './src/assets/P-logo.svg'

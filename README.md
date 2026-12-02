@@ -62,7 +62,13 @@ Or use any static server (`npx serve .`, VS Code Live Server, etc.).
 - Tap Tempo button to lock in song BPM during rehearsal.
 - Accent clicks on beat 1 with 4-beat visual flasher.
 
-### 9. Livestream Lower-Third Broadcast Mode
+### 9. AI Songwriter (free Google Gemini)
+- Drafts an original worship song — title, key, tempo and slide-by-slide lyrics — from a theme and an optional scripture reference.
+- Open it from **Songs → AI Draft**, review the draft preview, then refine it in the normal song editor before saving.
+- Setup: create a free key at [Google AI Studio](https://aistudio.google.com/apikey) and paste it into **Settings → AI Songwriter**. The key stays in this browser and requests go straight to Google; there is no backend in between.
+- Runs on the Gemini free tier (`gemini-2.5-flash`), so Google's per-project rate limits apply. Lyrics are AI-generated — always review them before projecting.
+
+### 10. Livestream Lower-Third Broadcast Mode
 - One-click toggle in the live panel forces lower-third subtitle layout with transparent/chroma background for OBS, vMix, and ATEM switchers.
 
 ---
