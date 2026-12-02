@@ -6,7 +6,7 @@
 
 import { state, themeById } from './store.js?v=16';
 import { renderSlide } from './render.js?v=16';
-import { cloudPushLiveState, cloudClearLiveState } from './cloud.js?v=12';
+import { cloudPushLiveState, cloudClearLiveState } from './cloud.js?v=13';
 
 const CHANNEL_NAME = 'presenter-pro:live';
 const STORAGE_KEY = 'presenter-pro:live';

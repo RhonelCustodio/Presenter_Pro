@@ -235,7 +235,7 @@ export async function cloudDelete(kind, id) {
   await fs.deleteDoc(fs.doc(db, 'users', status.uid, kind, id));
 }
 
-const AUDIO_CHUNK_BYTES = 500 * 1024; // 500 KB raw -> ~667 KB base64 (< 1 MiB Firestore doc limit)
+const BLOB_CHUNK_BYTES = 500 * 1024; // 500 KB raw -> ~667 KB base64 (< 1 MiB Firestore doc limit)
 
 function bytesToBase64(bytes) {
   let binary = '';
@@ -255,36 +255,60 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
-export async function cloudSaveAudioChunks(audioId, blob) {
-  if (!status.uid || !db || !fs || !audioId || !blob) return 0;
+async function saveBlobChunks(collectionName, assetId, blob) {
+  if (!status.uid || !db || !fs || !assetId || !blob) return 0;
   const buf = await blob.arrayBuffer();
-  const total = Math.max(1, Math.ceil(buf.byteLength / AUDIO_CHUNK_BYTES));
+  const total = Math.max(1, Math.ceil(buf.byteLength / BLOB_CHUNK_BYTES));
   for (let i = 0; i < total; i++) {
-    const slice = new Uint8Array(buf, i * AUDIO_CHUNK_BYTES, Math.min(AUDIO_CHUNK_BYTES, buf.byteLength - i * AUDIO_CHUNK_BYTES));
-    const ref = fs.doc(db, 'users', status.uid, 'audioChunks', `${audioId}_${i}`);
-    await fs.setDoc(ref, { audioId, index: i, data: bytesToBase64(slice), updatedAt: Date.now() });
+    const slice = new Uint8Array(buf, i * BLOB_CHUNK_BYTES, Math.min(BLOB_CHUNK_BYTES, buf.byteLength - i * BLOB_CHUNK_BYTES));
+    const ref = fs.doc(db, 'users', status.uid, collectionName, `${assetId}_${i}`);
+    await fs.setDoc(ref, { assetId, index: i, data: bytesToBase64(slice), updatedAt: Date.now() });
   }
   return total;
 }
 
-export async function cloudLoadAudioBlob(audioId, chunkCount, mime = 'audio/mpeg') {
-  if (!status.uid || !db || !fs || !audioId || !chunkCount) return null;
+async function loadBlobFromChunks(collectionName, assetId, chunkCount, mime) {
+  if (!status.uid || !db || !fs || !assetId || !chunkCount) return null;
   const refs = Array.from({ length: chunkCount }, (_, i) =>
-    fs.getDoc(fs.doc(db, 'users', status.uid, 'audioChunks', `${audioId}_${i}`))
+    fs.getDoc(fs.doc(db, 'users', status.uid, collectionName, `${assetId}_${i}`))
   );
   const snaps = await Promise.all(refs);
   if (snaps.some((s) => !s.exists())) return null;
   const parts = snaps.map((s) => base64ToBytes(s.data().data || ''));
-  return new Blob(parts, { type: mime || 'audio/mpeg' });
+  return new Blob(parts, { type: mime });
 }
 
-export async function cloudDeleteAudioChunks(audioId, chunkCount) {
-  if (!status.uid || !db || !fs || !audioId || !chunkCount) return;
+async function deleteBlobChunks(collectionName, assetId, chunkCount) {
+  if (!status.uid || !db || !fs || !assetId || !chunkCount) return;
   await Promise.all(
     Array.from({ length: chunkCount }, (_, i) =>
-      fs.deleteDoc(fs.doc(db, 'users', status.uid, 'audioChunks', `${audioId}_${i}`)).catch(() => {})
+      fs.deleteDoc(fs.doc(db, 'users', status.uid, collectionName, `${assetId}_${i}`)).catch(() => {})
     )
   );
+}
+
+export function cloudSaveAudioChunks(audioId, blob) {
+  return saveBlobChunks('audioChunks', audioId, blob);
+}
+
+export function cloudLoadAudioBlob(audioId, chunkCount, mime = 'audio/mpeg') {
+  return loadBlobFromChunks('audioChunks', audioId, chunkCount, mime || 'audio/mpeg');
+}
+
+export function cloudDeleteAudioChunks(audioId, chunkCount) {
+  return deleteBlobChunks('audioChunks', audioId, chunkCount);
+}
+
+export function cloudSaveVideoChunks(videoId, blob) {
+  return saveBlobChunks('videoChunks', videoId, blob);
+}
+
+export function cloudLoadVideoBlob(videoId, chunkCount, mime = 'video/mp4') {
+  return loadBlobFromChunks('videoChunks', videoId, chunkCount, mime || 'video/mp4');
+}
+
+export function cloudDeleteVideoChunks(videoId, chunkCount) {
+  return deleteBlobChunks('videoChunks', videoId, chunkCount);
 }
 
 export async function cloudLoadPrefs() {

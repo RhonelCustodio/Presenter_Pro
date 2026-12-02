@@ -8,7 +8,7 @@
 
 import { SEED_THEMES, DEFAULT_THEME } from './render.js?v=16';
 import { seedSongs, seedVerses, seedServices } from './data.js';
-import * as cloud from './cloud.js?v=12';
+import * as cloud from './cloud.js?v=13';
 
 export const KINDS = ['songs', 'services', 'themes', 'media', 'verses', 'audio'];
 const OFFLINE_CACHE_KEY = 'presenter-pro:offline-cache';

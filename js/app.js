@@ -66,16 +66,19 @@ import {
   printServiceRunSheet,
   metronome
 } from './tools.js?v=2';
-import { FIRESTORE_RULES } from './cloud.js?v=12';
+import { FIRESTORE_RULES } from './cloud.js?v=13';
 import {
   cloudListenRemoteCommand,
   cloudSendRemoteCommand,
   cloudListenLiveState,
   cloudSaveAudioChunks,
   cloudLoadAudioBlob,
-  cloudDeleteAudioChunks
-} from './cloud.js?v=12';
-import { saveVideo, deleteVideo, getVideoUrl } from './videos.js?v=6';
+  cloudDeleteAudioChunks,
+  cloudSaveVideoChunks,
+  cloudLoadVideoBlob,
+  cloudDeleteVideoChunks
+} from './cloud.js?v=13';
+import { saveVideo, getVideo, deleteVideo, getVideoUrl } from './videos.js?v=6';
 import { saveAudio, deleteAudio, getAudioUrl } from './audio.js?v=1';
 import { BIBLE_BOOKS, bookByName, bookOptions, chapterOptions, bookUsfm } from './bible.js?v=7';
 import {
@@ -1395,6 +1398,77 @@ function durationLabel(seconds) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+const CLOUD_MEDIA_MAX_BYTES = 25 * 1024 * 1024;
+const _videoUploads = new Set();
+const _videoDownloads = new Map();
+
+function canSyncCloudMedia() {
+  return !!(state.cloud.uid && !state.cloud.offlineMode && navigator.onLine !== false);
+}
+
+function syncVideoToCloud(mediaItem, blob) {
+  const videoId = mediaItem?.videoId;
+  if (!videoId || !blob || !canSyncCloudMedia()) return;
+  if ((blob.size || mediaItem.bytes || 0) > CLOUD_MEDIA_MAX_BYTES) return;
+  if (_videoUploads.has(videoId)) return;
+  _videoUploads.add(videoId);
+  cloudSaveVideoChunks(videoId, blob)
+    .then((chunkCount) => {
+      if (chunkCount > 0) return saveItem('media', { ...mediaItem, chunkCount });
+    })
+    .catch((err) => {
+      console.warn('[Presenter Pro] Cloud video sync skipped, kept locally:', err);
+    })
+    .finally(() => {
+      _videoUploads.delete(videoId);
+    });
+}
+
+async function ensureMediaVideoUrl(media) {
+  const videoId = media?.videoId;
+  if (!videoId) return null;
+
+  const localUrl = await getVideoUrl(videoId);
+  if (localUrl) {
+    if (!media.chunkCount && (media.bytes || 0) <= CLOUD_MEDIA_MAX_BYTES && canSyncCloudMedia()) {
+      getVideo(videoId)
+        .then((rec) => rec?.blob && syncVideoToCloud(media, rec.blob))
+        .catch(() => {});
+    }
+    return localUrl;
+  }
+
+  if (!media.chunkCount || !canSyncCloudMedia()) return null;
+
+  if (_videoDownloads.has(videoId)) {
+    return _videoDownloads.get(videoId);
+  }
+
+  const job = (async () => {
+    try {
+      const blob = await cloudLoadVideoBlob(videoId, media.chunkCount, media.mime || 'video/mp4');
+      if (!blob) return null;
+      await saveVideo(blob, {
+        id: videoId,
+        name: media.name,
+        duration: media.duration || 0,
+        width: media.width || 0,
+        height: media.height || 0,
+        poster: media.poster || ''
+      });
+      return await getVideoUrl(videoId);
+    } catch (err) {
+      console.warn('[Presenter Pro] cloud video load failed:', err);
+      return null;
+    } finally {
+      _videoDownloads.delete(videoId);
+    }
+  })();
+
+  _videoDownloads.set(videoId, job);
+  return job;
+}
+
 function isVideoMedia(media) {
   return media?.type === 'video' || !!media?.videoId;
 }
@@ -1404,7 +1478,7 @@ function mediaThumb(media) {
     return `<img src="${escAttr(media.dataUrl)}" alt="${escAttr(media.name)}" loading="lazy" />`;
   }
   const posterAttr = media.poster ? `poster="${escAttr(media.poster)}"` : '';
-  return `<video data-media-video="${escAttr(media.videoId || '')}" ${posterAttr} muted loop autoplay playsinline preload="auto" class="h-full w-full object-cover"></video>`;
+  return `<video data-media-video="${escAttr(media.videoId || '')}" data-media-id="${escAttr(media.id || '')}" ${posterAttr} muted loop autoplay playsinline preload="auto" class="h-full w-full object-cover"></video>`;
 }
 
 function hydrateMediaVideos() {
@@ -1412,9 +1486,15 @@ function hydrateMediaVideos() {
     const id = video.dataset.mediaVideo;
     if (!id || video.dataset.loaded === '1') return;
     video.dataset.loaded = '1';
-    getVideoUrl(id)
+    const mediaId = video.dataset.mediaId;
+    const media = state.media.find((m) => (mediaId && m.id === mediaId) || m.videoId === id);
+    (media ? ensureMediaVideoUrl(media) : getVideoUrl(id))
       .then((url) => {
-        if (!url || !document.contains(video)) return;
+        if (!url) {
+          video.dataset.loaded = '';
+          return;
+        }
+        if (!document.contains(video)) return;
         video.src = url;
         video.muted = true;
         const play = () => {
@@ -1425,7 +1505,9 @@ function hydrateMediaVideos() {
         video.addEventListener('canplay', play, { once: true });
         play();
       })
-      .catch(() => {});
+      .catch(() => {
+        video.dataset.loaded = '';
+      });
   });
 }
 
@@ -1470,7 +1552,7 @@ function mediaView() {
     ${sectionHeader({
       eyebrow: 'Visuals',
       title: 'Media',
-      meta: `${plural(state.media.length, 'item')} · ${bytesLabel(totalBytes)} · images sync, MP4s stay on this device`,
+      meta: `${plural(state.media.length, 'item')} · ${bytesLabel(totalBytes)} · images & MP4s up to 25 MB sync across devices`,
       actions: `<button class="btn-gold" data-act="upload-media">${icon('upload')} Upload media</button>`
     })}
 
@@ -1478,7 +1560,7 @@ function mediaView() {
     <div class="dropzone mt-6 p-6 text-center cursor-pointer" data-dropzone data-act="upload-media">
       <div class="mx-auto grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-gold-300">${icon('film', 'h-5 w-5')}</div>
       <p class="mt-3 text-[12px] text-slate-300">Drop background images or MP4 loops here</p>
-      <p class="mt-1 text-[10px] text-slate-500">JPG, PNG, WebP or MP4 · motion videos stay saved on this device</p>
+      <p class="mt-1 text-[10px] text-slate-500">JPG, PNG, WebP or MP4 · images and videos up to 25 MB sync across devices</p>
     </div>
     ${librarySearchBar('Search media… (/ )')}
     <div id="library-results">${mediaGridHtml()}</div>`;
@@ -1621,7 +1703,7 @@ async function importFiles(fileList) {
         toast(`Preparing ${file.name}…`, 'info');
         const meta = await readVideoFile(file);
         const stored = await saveVideo(file, { name: file.name, ...meta });
-        await saveItem('media', {
+        const mediaItem = await saveItem('media', {
           id: uid(),
           name: file.name.replace(/\.[^.]+$/, ''),
           type: 'video',
@@ -1631,8 +1713,11 @@ async function importFiles(fileList) {
           height: meta.height,
           duration: meta.duration,
           bytes: file.size,
+          mime: file.type || 'video/mp4',
+          chunkCount: 0,
           createdAt: Date.now()
         });
+        syncVideoToCloud(mediaItem, file);
       } else {
         const img = await loadImageFile(file);
         const { dataUrl, width, height, bytes } = compressImage(img);
@@ -2972,9 +3057,16 @@ function presentVerse(id) {
   toast(`Live · ${verse.reference}`);
 }
 
-function presentMedia(id) {
+async function presentMedia(id) {
   const m = state.media.find((x) => x.id === id);
   if (!m) return;
+  if (isVideoMedia(m) && m.videoId) {
+    const existing = await getVideoUrl(m.videoId);
+    if (!existing && m.chunkCount > 0 && canSyncCloudMedia()) {
+      toast(`Downloading “${m.name}” from cloud…`, 'info');
+      await ensureMediaVideoUrl(m);
+    }
+  }
   setDeck({
     title: m.name,
     themeId: state.prefs.defaultThemeId,
@@ -3779,7 +3871,10 @@ async function handleAction(action, el) {
           : `“${m.name}” will be removed from your media library.`,
         confirmLabel: video ? 'Delete video' : 'Delete image',
         onConfirm: async () => {
-          if (video && m.videoId) await deleteVideo(m.videoId);
+          if (video && m.videoId) {
+            await deleteVideo(m.videoId);
+            if (m.chunkCount > 0) await cloudDeleteVideoChunks(m.videoId, m.chunkCount);
+          }
           await deleteItem('media', id);
           toast(video ? 'Video deleted.' : 'Image deleted.');
         }
