@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presenter Pro</title>
+  <meta name="description"
+    content="Presenter Pro is a premium worship presentation suite for songs, scripture, media, themes and live projection." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Cinzel:wght@400;500;600&family=Montserrat:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Bebas+Neue&display=swap"
+    rel="stylesheet" />
+  <link rel="icon" type="image/x-icon" href="./src/assets/P-logo.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: {
+              950: '#05060A',
+              900: '#0A0C11',
+              850: '#0E1117',
+              800: '#13171F',
+              750: '#171C26',
+              700: '#1E2430',
+              600: '#2A3242',
+              500: '#3C4658'
+            },
+            gold: {
+              50: '#FCF8EE',
+              100: '#F7EDD2',
+              200: '#EFDFAB',
+              300: '#E5CB7D',
+              400: '#D9B457',
+              500: '#C9A227',
+              600: '#A9861D',
+              700: '#846717',
+              800: '#634D14',
+              900: '#433410'
+            },
+            sage: '#4FBFA0',
+            plum: '#8B7BD8'
+          },
+          fontFamily: {
+            sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            cinema: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            panel: '0 24px 60px -24px rgba(0,0,0,0.9)',
+            gold: '0 10px 30px -10px rgba(201,162,39,0.45)',
+            card: '0 1px 0 0 rgba(255,255,255,0.04) inset, 0 18px 40px -28px rgba(0,0,0,0.9)'
+          },
+          keyframes: {
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            },
+            fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+            pulseGold: {
+              '0%, 100%': { boxShadow: '0 0 0 0 rgba(201,162,39,0.5)' },
+              '50%': { boxShadow: '0 0 0 6px rgba(201,162,39,0)' }
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-500px 0' },
+              '100%': { backgroundPosition: '500px 0' }
+            }
+          },
+          animation: {
+            fadeUp: 'fadeUp 0.4s ease both',
+            fadeIn: 'fadeIn 0.3s ease both',
+            pulseGold: 'pulseGold 2.2s ease-in-out infinite',
+            shimmer: 'shimmer 1.6s linear infinite'
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="./css/styles.css?v=16" />
+</head>
+
+<body class="bg-ink-950 text-slate-200 font-sans antialiased selection:bg-gold-500/30 selection:text-gold-100">
+
+  <!-- ambient background -->
+  <div class="pointer-events-none fixed inset-0 -z-10">
+    <div
+      class="absolute inset-0 bg-[radial-gradient(120%_80%_at_15%_-10%,rgba(201,162,39,0.10),transparent_55%),radial-gradient(90%_70%_at_100%_10%,rgba(139,123,216,0.08),transparent_60%)]">
+    </div>
+    <div class="absolute inset-0 pp-grain opacity-[0.35]"></div>
+  </div>
+
+  <div id="app-shell" class="flex h-screen w-full overflow-hidden hidden">
+
+    <!-- ================= SIDEBAR ================= -->
+    <aside id="desktop-sidebar" class="hidden lg:flex w-[268px] shrink-0 flex-col border-r border-white/5 bg-ink-900/70 backdrop-blur-xl">
+      <div class="px-5 pt-6 pb-5">
+        <a href="#" class="flex items-center gap-3 group" data-act="go-home">
+          <div
+            class="relative h-11 w-11 rounded-xl grid place-items-center bg-gradient-to-br from-gold-200 via-gold-400 to-gold-600 shadow-gold">
+            <span class="font-display text-[22px] leading-none text-ink-950 font-semibold">P</span>
+            <span class="absolute inset-0 rounded-xl ring-1 ring-inset ring-white/30"></span>
+          </div>
+          <div class="leading-tight sidebar-brand-text">
+            <p class="font-display text-[17px] tracking-wide text-gold-50">Presenter<span class="text-gold-400">
+                Pro</span></p>
+            <p class="text-[10px] uppercase tracking-[0.22em] text-slate-500">Worship Suite</p>
+          </div>
+        </a>
+      </div>
+
+      <nav class="px-3 space-y-1" id="nav">
+        <p class="px-3 pb-2 text-[10px] uppercase tracking-[0.2em] text-slate-600">Library</p>
+        <button class="nav-item" data-nav="songs" title="Songs">
+          <i data-lucide="music-4"></i><span>Songs</span>
+        </button>
+        <button class="nav-item" data-nav="scripture" title="Scripture">
+          <i data-lucide="book-open"></i><span>Scripture</span>
+        </button>
+        <button class="nav-item" data-nav="media" title="Media">
+          <i data-lucide="images"></i><span>Media</span>
+        </button>
+        <button class="nav-item" data-nav="mp3" title="MP3">
+          <i data-lucide="headphones"></i><span>MP3</span>
+        </button>
+        <button class="nav-item" data-nav="themes" title="Themes">
+          <i data-lucide="palette"></i><span>Themes</span>
+        </button>
+        <p class="px-3 pt-5 pb-2 text-[10px] uppercase tracking-[0.2em] text-slate-600">Production</p>
+        <button class="nav-item" data-nav="services" title="Services">
+          <i data-lucide="list-checks"></i><span>Services</span>
+        </button>
+        <button class="nav-item" data-nav="output" title="Output">
+          <i data-lucide="monitor-play"></i><span>Output</span>
+        </button>
+        <button class="nav-item" data-nav="settings" title="Settings">
+          <i data-lucide="settings-2"></i><span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="mt-auto p-4">
+        <button id="sidebar-logout-btn" type="button"
+          class="hidden btn-outline w-full !justify-center !py-2.5 !text-xs text-slate-300 hover:!border-red-400/40 hover:!text-red-300 hover:!bg-red-500/10"
+          data-act="logout" title="Log out">
+          <i data-lucide="log-out"></i><span>Log out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN ================= -->
+    <div class="flex min-w-0 flex-1 flex-col">
+
+      <!-- top bar -->
+      <header
+        class="flex h-16 shrink-0 items-center gap-4 border-b border-white/5 bg-ink-900/40 px-4 lg:px-6 backdrop-blur-xl">
+        <button class="lg:hidden btn-icon" data-act="toggle-mobile-nav" aria-label="Menu">
+          <i data-lucide="menu"></i>
+        </button>
+        <button id="btn-toggle-sidebar" type="button" class="hidden lg:inline-flex btn-icon !h-9 !w-9" data-act="toggle-sidebar" title="Hide sidebar (Ctrl+B)" aria-label="Toggle sidebar">
+          <i data-lucide="panel-left"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 id="page-title" class="truncate font-display text-xl leading-tight text-slate-100">Songs</h1>
+          <p id="page-subtitle" class="truncate text-[11px] text-slate-500">Your worship library</p>
+        </div>
+
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" id="offline-status-pill"
+            class="hidden items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-medium text-amber-200 hover:bg-amber-400/20 transition"
+            data-act="toggle-offline-mode" title="Running in Offline Mode">
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+            <span id="offline-status-text">Offline</span>
+          </button>
+          <button
+            class="hidden sm:flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.03] px-3 py-2 hover:border-gold-500/40 transition text-slate-400 hover:text-slate-200"
+            data-act="open-palette" title="Quick spotlight command palette (Ctrl+K)">
+            <i data-lucide="search" class="h-3.5 w-3.5 text-slate-500"></i>
+            <span class="text-xs text-slate-400">Commands &amp; Search…</span>
+            <kbd class="rounded border border-white/10 px-1.5 py-0.5 text-[9px] text-slate-400 font-mono">Ctrl+K</kbd>
+          </button>
+          <button class="btn-ghost xl:hidden hidden sm:inline-flex" data-act="open-output" title="Open projector output window">
+            <i data-lucide="monitor-play"></i><span>Output</span>
+          </button>
+          <button class="btn-gold" data-act="present-queue">
+            <i data-lucide="radio"></i><span>Go Live</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="flex min-h-0 flex-1">
+        <!-- view -->
+        <main class="min-w-0 flex-1 overflow-y-auto scroll-slim" id="view-scroll">
+          <div id="view-root" class="mx-auto w-full max-w-[1180px] px-4 py-6 lg:px-8 lg:py-8"></div>
+        </main>
+
+        <!-- live panel -->
+        <aside id="right-sidebar"
+          class="relative hidden xl:flex w-[372px] shrink-0 flex-col border-l border-white/5 bg-ink-900/50 backdrop-blur-xl">
+          <div id="right-sidebar-resizer" class="absolute inset-y-0 -left-1 w-2 cursor-col-resize z-20 group" title="Drag to resize · Double-click to reset">
+            <div class="mx-auto h-full w-[2px] bg-transparent group-hover:bg-gold-500/60 transition-colors"></div>
+          </div>
+          <div class="px-5 pt-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="micro-label">Live Preview</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-quick-edit-slide"
+                  class="hidden btn-ghost !py-0.5 !px-2 !text-[10px] text-slate-400 hover:text-gold-200"
+                  data-act="quick-edit-slide" title="Fix typo or edit current live slide (E)">
+                  <i data-lucide="pencil" class="h-3 w-3"></i><span>Edit slide</span>
+                </button>
+                <span id="live-status" class="chip chip-idle"><span class="chip-dot"></span><span
+                    id="live-status-text">Idle</span></span>
+              </div>
+            </div>
+
+            <div
+              class="relative mt-3 aspect-video overflow-hidden rounded-xl border border-white/10 bg-black shadow-panel">
+              <div id="preview-stage" class="absolute inset-0"></div>
+              <div id="preview-idle" class="absolute inset-0 grid place-items-center text-center px-6">
+                <div>
+                  <div
+                    class="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.03]">
+                    <i data-lucide="monitor" class="h-4 w-4 text-slate-500"></i>
+                  </div>
+                  <p class="text-[11px] text-slate-500">Nothing live</p>
+                  <p class="text-[10px] text-slate-600">Present a song or service</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center gap-2">
+              <button class="btn-icon flex-1" data-act="prev-slide" title="Previous (←)">
+                <i data-lucide="chevron-left"></i>
+              </button>
+              <div class="rounded-lg border border-white/5 bg-white/[0.03] px-3 py-2 text-center">
+                <span id="slide-counter" class="font-mono text-[11px] text-slate-300">0 / 0</span>
+              </div>
+              <button class="btn-icon flex-1" data-act="next-slide" title="Next (→)">
+                <i data-lucide="chevron-right"></i>
+              </button>
+              <button class="btn-icon" id="btn-black" data-act="toggle-black" title="Blackout (B)">
+                <i data-lucide="power"></i>
+              </button>
+              <button class="btn-icon" id="btn-clear" data-act="toggle-clear" title="Clear text (C)">
+                <i data-lucide="eraser"></i>
+              </button>
+            </div>
+
+            <div class="mt-2 flex gap-2">
+              <button class="btn-outline flex-1 !text-[11px]" data-act="open-output" title="Open main projector window">
+                <i data-lucide="external-link"></i><span>Output</span>
+              </button>
+              <button class="btn-outline flex-1 !text-[11px]" data-act="open-stage"
+                title="Open stage confidence monitor window">
+                <i data-lucide="tv-2"></i><span>Stage</span>
+              </button>
+              <button class="btn-outline" data-act="fullscreen-output" title="Fullscreen projector output (F)">
+                <i data-lucide="maximize"></i>
+              </button>
+              <button class="btn-outline" data-act="stop-live" title="Stop live">
+                <i data-lucide="square"></i>
+              </button>
+            </div>
+
+            <!-- Quick Pro Production Bar -->
+            <div class="mt-2 flex items-center gap-1 pt-1.5 border-t border-white/5">
+              <button class="btn-ghost flex-1 !py-1 !px-1.5 !text-[10px] text-slate-400 hover:text-gold-200"
+                id="btn-lower-third" data-act="toggle-lower-third"
+                title="Toggle broadcast lower-third mode for livestream">
+                <i data-lucide="layout-template" class="h-3.5 w-3.5"></i><span>Lower-3rd</span>
+              </button>
+              <button class="btn-ghost flex-1 !py-1 !px-1.5 !text-[10px] text-slate-400 hover:text-gold-200"
+                id="btn-quick-alert" data-act="open-alert-modal" title="Send Nursery / Congregation Alert">
+                <i data-lucide="bell" class="h-3.5 w-3.5"></i><span>Alert</span>
+              </button>
+              <button class="btn-ghost flex-1 !py-1 !px-1.5 !text-[10px] text-slate-400 hover:text-gold-200"
+                id="btn-quick-timer" data-act="open-timer-modal" title="Service Countdown / Speaker Timer">
+                <i data-lucide="timer" class="h-3.5 w-3.5"></i><span>Timer</span>
+              </button>
+              <button class="btn-ghost !py-1 !px-2 !text-[10px] text-slate-400 hover:text-gold-200"
+                id="btn-auto-advance" data-act="toggle-auto-advance" title="Auto-advance slideshow loop">
+                <i data-lucide="repeat" class="h-3.5 w-3.5"></i>
+              </button>
+            </div>
+
+            <!-- Quick Output Text Size & Adjuster -->
+            <div class="mt-2 rounded-lg border border-white/5 bg-white/[0.02] px-2.5 py-1.5">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[9px] uppercase tracking-[0.16em] text-slate-500">Output Text</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" class="btn-ghost !py-0.5 !px-1.5 !text-[10px] font-semibold" data-act="text-scale-step" data-delta="-0.1" title="Smaller output text">A-</button>
+                  <span id="live-text-scale-val" class="min-w-[36px] text-center font-mono text-[10px] text-gold-300">100%</span>
+                  <button type="button" class="btn-ghost !py-0.5 !px-1.5 !text-[10px] font-semibold" data-act="text-scale-step" data-delta="0.1" title="Larger output text">A+</button>
+                  <button type="button" id="btn-toggle-text-panel" class="btn-ghost !py-0.5 !px-1.5 !text-[10px] text-slate-400 hover:text-gold-200" data-act="toggle-text-panel" title="More output text adjustments">
+                    <i data-lucide="sliders-horizontal" class="h-3 w-3"></i>
+                  </button>
+                </div>
+              </div>
+              <div id="live-text-panel" class="hidden mt-2 pt-2 border-t border-white/5 space-y-2.5 max-h-52 overflow-y-auto scroll-slim pr-1"></div>
+            </div>
+
+            <div id="section-jump-bar" class="hidden mt-2 flex flex-wrap gap-1"></div>
+
+            <div class="mt-2.5 flex items-center gap-2.5 rounded-lg border border-white/5 bg-white/[0.02] p-2">
+              <div id="next-stage"
+                class="relative h-10 w-[71px] shrink-0 overflow-hidden rounded-md border border-white/10 bg-black">
+                <span id="next-number"
+                  class="absolute inset-0 grid place-items-center font-mono text-[10px] text-white/45"></span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[9px] uppercase tracking-[0.18em] text-slate-600">Up next</span>
+                  <span id="next-count" class="text-[9px] text-slate-600"></span>
+                </div>
+                <p id="next-label" class="truncate text-[11px] text-slate-300">Nothing queued</p>
+                <p id="next-text" class="truncate text-[10px] text-slate-600">Present a song or service</p>
+              </div>
+            </div>
+
+            <div id="cue-card" class="mt-2.5 hidden rounded-lg border border-gold-500/20 bg-gold-500/[0.06] px-3 py-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span id="cue-eyebrow" class="micro-label !text-gold-300">Presenter cue</span>
+                <span class="text-[9px] uppercase tracking-[0.16em] text-slate-600">Private</span>
+              </div>
+              <p id="cue-text" class="mt-1.5 text-[11px] leading-relaxed text-slate-300"></p>
+              <p id="cue-next" class="mt-1 hidden text-[10px] leading-relaxed text-slate-600"></p>
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between px-5 pb-2">
+            <span class="micro-label">Service Queue</span>
+            <span id="queue-count" class="text-[10px] text-slate-500">0 slides</span>
+          </div>
+          <div id="queue-list" class="scroll-slim min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4"></div>
+
+          <div class="border-t border-white/5 px-5 py-3">
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-600">
+              <span><kbd class="kbd">→</kbd> next</span>
+              <span><kbd class="kbd">←</kbd> prev</span>
+              <span><kbd class="kbd">B</kbd> black</span>
+              <span><kbd class="kbd">C</kbd> clear</span>
+              <span><kbd class="kbd">F</kbd> fullscreen</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ===== MOBILE REMOTE BAR ===== -->
+    <div id="mobile-remote-bar" class="bar-hidden lg:hidden fixed bottom-0 inset-x-0 z-50 border-t border-white/5 bg-zinc-950/95 backdrop-blur-xl pb-safe">
+      <!-- status row -->
+      <div class="flex items-center gap-2 px-3 py-1.5 border-b border-white/5">
+        <span id="mob-live-dot" class="h-2 w-2 rounded-full bg-slate-600 transition-colors duration-300"></span>
+        <span id="mob-live-title" class="flex-1 truncate text-[11px] font-medium text-slate-400">No program</span>
+        <span id="mob-live-counter" class="font-mono text-[11px] text-yellow-400">0 / 0</span>
+      </div>
+      <!-- control row -->
+      <div class="grid grid-cols-5 gap-1.5 px-2 py-2">
+        <button data-act="prev-slide"
+          class="tap-btn col-span-1 flex flex-col items-center justify-center gap-0.5 rounded-xl border border-white/8 bg-zinc-800 py-3 text-slate-200">
+          <i data-lucide="chevron-left" class="h-5 w-5"></i>
+          <span class="text-[9px] tracking-wide">PREV</span>
+        </button>
+        <button data-act="next-slide"
+          class="tap-btn col-span-2 flex flex-col items-center justify-center gap-0.5 rounded-xl bg-gradient-to-br from-yellow-500 to-yellow-600 py-3 font-bold text-zinc-950">
+          <i data-lucide="chevron-right" class="h-6 w-6"></i>
+          <span class="text-[10px] tracking-widest">NEXT</span>
+        </button>
+        <button data-act="toggle-black"
+          class="mob-btn-black tap-btn col-span-1 flex flex-col items-center justify-center gap-0.5 rounded-xl border border-white/8 bg-zinc-800 py-3 text-slate-200">
+          <i data-lucide="monitor-off" class="h-4 w-4"></i>
+          <span class="text-[9px] tracking-wide">BLACK</span>
+        </button>
+        <button data-act="toggle-clear"
+          class="mob-btn-clear tap-btn col-span-1 flex flex-col items-center justify-center gap-0.5 rounded-xl border border-white/8 bg-zinc-800 py-3 text-slate-200">
+          <i data-lucide="eraser" class="h-4 w-4"></i>
+          <span class="text-[9px] tracking-wide">CLEAR</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="auth-root"></div>
+  <div id="modal-root"></div>
+  <input id="theme-bg-upload" type="file" accept="image/*,video/mp4" class="hidden" />
+  <div id="palette-root"></div>
+  <div id="floating-mp3-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40"></div>
+
+  <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.js"></script>
+  <script>lucide.createIcons();</script>
+  <script src="./js/config.js"></script>
+  <script type="module" src="./js/app.js?v=44"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+
+</html>

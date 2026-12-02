@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presenter Pro — OBS / NDI Broadcast Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Cinzel:wght@500;600&family=Montserrat:wght@500;600;700&family=Lora:wght@500;600&family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=16" />
+  <style>
+    /* Full transparent background for alpha keying in OBS Browser Source & vMix */
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: transparent !important;
+      background-color: rgba(0, 0, 0, 0) !important;
+      overflow: hidden;
+    }
+    #stream-stage {
+      position: fixed;
+      inset: 0;
+      background: transparent !important;
+      background-color: transparent !important;
+    }
+    /* Force transparent background on stage container for streaming */
+    #stream-stage .pp-stage {
+      background: transparent !important;
+      background-color: transparent !important;
+    }
+    #stream-stage .pp-bg,
+    #stream-stage .pp-vignette,
+    #stream-stage .pp-grain-layer {
+      display: none !important; /* Hide solid backgrounds so only lyrics & lower-thirds overlay over camera */
+    }
+    /* Text enhancements for maximum legibility over live camera feeds */
+    #stream-stage .pp-inner {
+      text-shadow: 0 2px 10px rgba(0,0,0,0.9), 0 4px 24px rgba(0,0,0,0.95);
+    }
+    #stream-stage .pp-label {
+      background: rgba(0, 0, 0, 0.65);
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stream-stage"></div>
+
+  <script type="module">
+    import { renderSlide } from './js/render.js?v=16';
+
+    const STORAGE_KEY = 'presenter-pro:live';
+    const stage = document.getElementById('stream-stage');
+
+    let channel = null;
+    try {
+      channel = new BroadcastChannel('presenter-pro:live');
+    } catch (e) {}
+
+    let current = null;
+    function readSnapshot() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function paint() {
+      const p = current;
+      if (!p || !p.slide || p.blackout || p.clear) {
+        stage.innerHTML = '';
+        return;
+      }
+
+      // In broadcast mode, use lower-third layout by default unless already set
+      const theme = {
+        ...(p.theme || {}),
+        layout: p.lowerThird ? 'lower-third' : (p.theme?.layout || 'lower-third')
+      };
+
+      renderSlide(stage, {
+        slide: p.slide,
+        theme,
+        blackout: !!p.blackout,
+        clear: !!p.clear,
+        transition: p.transition || 'fade'
+      });
+    }
+
+    function apply(payload) {
+      if (!payload) return;
+      current = payload;
+      paint();
+    }
+
+    channel?.addEventListener('message', (e) => {
+      if (e.data?.type === 'state' && e.data.payload) apply(e.data.payload);
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) {
+        current = readSnapshot();
+        paint();
+      }
+    });
+
+    // Notify main window to send initial state
+    setTimeout(() => channel?.postMessage({ type: 'output:ready' }), 100);
+
+    current = readSnapshot();
+    paint();
+  </script>
+</body>
+</html>

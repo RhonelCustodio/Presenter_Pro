@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presenter Pro — Output</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Cinzel:wght@400;500;600&family=Montserrat:wght@400;500;600&family=Lora:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=16" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    #stage { position: fixed; inset: 0; }
+    #idle {
+      background:
+        radial-gradient(80% 60% at 50% 38%, rgba(201,162,39,0.10), transparent 70%),
+        radial-gradient(circle at 50% 45%, #10131a, #05060a 75%);
+      color: #6b7280;
+    }
+    #idle.hidden { display: none; }
+    .idle-mark {
+      height: 76px; width: 76px; border-radius: 22px;
+      display: grid; place-items: center;
+      background: linear-gradient(140deg, #efdfab, #c9a227 60%, #846717);
+      box-shadow: 0 24px 70px -18px rgba(201,162,39,0.45);
+      margin: 0 auto 22px;
+    }
+    .idle-mark span { font-family: "Poppins", sans-serif; font-size: 40px; color: #07080b; line-height: 1; }
+    .idle-kicker { font-size: 10px; letter-spacing: 0.34em; text-transform: uppercase; color: #4b5563; }
+    .idle-title { margin-top: 8px; font-family: "Poppins", sans-serif; font-size: 26px; color: #e5e7eb; }
+    .idle-sub { margin-top: 10px; font-family: "Poppins", sans-serif; font-size: 12px; color: #4b5563; }
+
+    /* Alert Banner */
+    .output-alert {
+      position: fixed;
+      top: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      animation: alertSlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .output-alert.hidden { display: none; }
+    .output-alert-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 17, 23, 0.94);
+      border: 1px solid rgba(201, 162, 39, 0.6);
+      box-shadow: 0 16px 40px -10px rgba(0,0,0,0.85), 0 0 30px rgba(201, 162, 39, 0.35);
+      backdrop-filter: blur(16px);
+      padding: 10px 22px;
+      border-radius: 9999px;
+      color: #f7edd2;
+      font-family: Inter, sans-serif;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .output-alert-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #c9a227;
+      color: #080a0f;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 9999px;
+    }
+    @keyframes alertSlideDown {
+      from { opacity: 0; transform: translate(-50%, -24px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="output-body">
+  <div id="stage"></div>
+
+  <div id="idle" class="pp-idle">
+    <div class="text-center px-8">
+      <div class="idle-mark"><span>P</span></div>
+      <p class="idle-title">Waiting for live content</p>
+      <p class="idle-sub">Choose a song, passage or service in the main window to begin.</p>
+    </div>
+  </div>
+
+  <!-- Live Alert Overlay -->
+  <div id="alert-banner" class="output-alert hidden">
+    <div class="output-alert-pill">
+      <span class="output-alert-badge">ALERT</span>
+      <span id="alert-text"></span>
+    </div>
+  </div>
+
+  <div class="output-hint" id="hint">Output connected · press <kbd class="kbd">F</kbd> for fullscreen</div>
+
+  <div class="output-controls">
+    <button type="button" data-cmd="prev" title="Previous slide">◀</button>
+    <button type="button" data-cmd="next" title="Next slide">▶</button>
+    <button type="button" data-cmd="black" title="Blackout (B)"><i data-lucide="power"></i></button>
+    <button type="button" data-cmd="clear" title="Clear text (C)"><i data-lucide="eraser"></i></button>
+    <button type="button" data-cmd="fullscreen" title="Fullscreen (F)"><i data-lucide="maximize"></i></button>
+    <button type="button" data-cmd="close" title="Close output"><i data-lucide="x"></i></button>
+  </div>
+
+  <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.js"></script>
+  <script type="module" src="./js/output.js?v=16"></script>
+</body>
+</html>

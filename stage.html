@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presenter Pro — Stage Display (Confidence Monitor)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/x-icon" href="./src/assets/P-logo.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: {
+              950: '#030407',
+              900: '#080a0f',
+              850: '#0d1017',
+              800: '#141822'
+            },
+            gold: {
+              400: '#d9b457',
+              500: '#c9a227'
+            }
+          },
+          fontFamily: {
+            sans: ['Poppins', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background-color: #030407;
+      color: #f1f5f9;
+      overflow: hidden;
+      font-family: 'Poppins', system-ui, sans-serif;
+    }
+    body.show-cursor { cursor: default; }
+    body:not(.show-cursor) { cursor: none; }
+
+    .glow-amber {
+      text-shadow: 0 0 24px rgba(245, 158, 11, 0.6);
+    }
+    .glow-red {
+      animation: pulseOvertime 1s infinite alternate;
+    }
+    @keyframes pulseOvertime {
+      from { text-shadow: 0 0 20px rgba(239, 68, 68, 0.5); color: #f87171; }
+      to { text-shadow: 0 0 35px rgba(239, 68, 68, 0.9); color: #ef4444; }
+    }
+    .lyrics-current {
+      font-size: clamp(2rem, 5.5vw, 4.6rem);
+      line-height: 1.15;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      white-space: pre-wrap;
+    }
+    .lyrics-next {
+      font-size: clamp(1.2rem, 2.8vw, 2.2rem);
+      line-height: 1.25;
+      font-weight: 500;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen select-none">
+
+  <!-- TOP STATUS BAR: TIMERS & CLOCK -->
+  <header class="flex items-center justify-between px-6 py-4 bg-ink-900 border-b border-white/10 shrink-0">
+    <!-- Left: Stage Timer / Speaker Clock -->
+    <div class="flex items-center gap-4">
+      <div id="stage-timer-wrap" class="flex items-center gap-3 bg-black/60 border border-white/10 px-4 py-2 rounded-xl">
+        <div class="flex flex-col">
+          <span id="stage-timer-label" class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Speaker Timer</span>
+          <span id="stage-timer" class="font-mono text-2xl font-black text-emerald-400 tracking-tight">--:--</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="slide-badge" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono font-medium text-slate-300">
+          Slide -- / --
+        </span>
+        <span id="deck-title" class="text-sm font-semibold text-slate-400 truncate max-w-[260px]">
+          Presenter Pro
+        </span>
+      </div>
+    </div>
+
+    <!-- Center: Blackout/Clear Indicators -->
+    <div id="status-indicators" class="flex items-center gap-2">
+      <span id="badge-blackout" class="hidden px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-500/30">
+        Blackout
+      </span>
+      <span id="badge-clear" class="hidden px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+        Clear Text
+      </span>
+    </div>
+
+    <!-- Right: Wall Clock & Fullscreen -->
+    <div class="flex items-center gap-4">
+      <div class="text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Stage Clock</div>
+        <div id="wall-clock" class="font-mono text-2xl font-extrabold text-gold-400">--:--:--</div>
+      </div>
+      <button id="btn-fullscreen" type="button" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition" title="Fullscreen (F)">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- PRIVATE STAGE ALERT BANNER -->
+  <div id="stage-alert" class="hidden bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 px-6 py-3 border-y border-white/20 shadow-2xl animate-pulse">
+    <div class="flex items-center justify-center gap-3">
+      <span class="bg-black/40 text-white font-mono font-black text-xs uppercase px-2.5 py-1 rounded">FLASH MESSAGE</span>
+      <span id="stage-alert-text" class="text-lg md:text-xl font-black text-white tracking-wide"></span>
+    </div>
+  </div>
+
+  <!-- MAIN STAGE DISPLAY -->
+  <main class="flex-1 flex flex-col p-6 min-h-0 gap-6">
+
+    <!-- CURRENT SLIDE SECTION (TOP / DOMINANT 65%) -->
+    <section class="flex-[1.6] flex flex-col bg-ink-900 border-2 border-gold-500/30 rounded-2xl p-6 shadow-2xl overflow-hidden relative">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10 shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-gold-400 animate-ping"></span>
+          <span class="text-xs uppercase font-extrabold tracking-widest text-gold-400">Current Slide</span>
+          <span id="current-label" class="px-2.5 py-0.5 rounded-md bg-gold-400/10 border border-gold-400/20 text-xs font-bold text-gold-300">
+            --
+          </span>
+        </div>
+        <span class="text-xs text-slate-500 font-medium">On Projector</span>
+      </div>
+
+      <div class="flex-1 flex items-center justify-center text-center overflow-y-auto px-4">
+        <div id="current-text" class="lyrics-current text-slate-100">
+          Waiting for live deck...
+        </div>
+      </div>
+    </section>
+
+    <!-- UP NEXT SECTION (BOTTOM 35%) -->
+    <section class="flex-1 flex flex-col bg-ink-850 border border-white/10 rounded-2xl p-5 shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/5 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs uppercase font-bold tracking-widest text-slate-400">Up Next</span>
+          <span id="next-label" class="px-2 py-0.5 rounded bg-white/5 text-[11px] font-semibold text-slate-300">
+            --
+          </span>
+        </div>
+        <span class="text-[11px] text-slate-500">Coming Up</span>
+      </div>
+
+      <div class="flex-1 flex items-center justify-center text-center overflow-y-auto px-4">
+        <div id="next-text" class="lyrics-next text-slate-400">
+          End of presentation
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- HINT / CONTROLS FOOTER -->
+  <footer class="px-6 py-2 bg-ink-950 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+    <div class="flex items-center gap-4">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">F</kbd> Fullscreen</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">→</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">Space</kbd> Next</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">←</kbd> Prev</span>
+    </div>
+    <div class="text-slate-600">
+      Presenter Pro · Stage Confidence Display
+    </div>
+  </footer>
+
+  <script type="module" src="./js/stage.js?v=2"></script>
+</body>
+</html>

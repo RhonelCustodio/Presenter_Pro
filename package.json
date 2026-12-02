@@ -1,0 +1,18 @@
+{
+  "name": "presenter_pro",
+  "version": "1.0.0",
+  "description": "Presenter Pro — a premium worship presentation suite built with HTML, Tailwind CSS, vanilla JavaScript and Firebase Firestore.",
+  "main": "index.html",
+  "scripts": {
+    "dev": "python -m http.server 5173",
+    "start": "python -m http.server 5173",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "worship",
+    "presentation",
+    "firebase",
+    "tailwind"
+  ],
+  "type": "module"
+}

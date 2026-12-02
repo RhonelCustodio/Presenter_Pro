@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Presenter Pro — Remote Controller</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/x-icon" href="./src/assets/P-logo.svg" />
+  <script src="./js/config.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: {
+              950: '#05060A',
+              900: '#0A0C11',
+              850: '#0E1117',
+              800: '#141822',
+              700: '#1E2430'
+            },
+            gold: {
+              300: '#E5CB7D',
+              400: '#D9B457',
+              500: '#C9A227',
+              600: '#A9861D'
+            },
+            sage: '#4FBFA0'
+          },
+          fontFamily: {
+            sans: ['Poppins', 'system-ui', 'sans-serif'],
+            display: ['Poppins', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .tap-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="bg-ink-950 text-slate-100 flex flex-col h-screen overflow-hidden antialiased">
+
+  <!-- ── Login Screen (shown until signed in) ─────────────────────────── -->
+  <div id="remote-login-screen" class="absolute inset-0 z-50 bg-ink-950 flex flex-col items-center justify-center p-6 gap-6">
+    <div class="flex flex-col items-center gap-2 mb-2">
+      <div class="h-12 w-12 rounded-2xl grid place-items-center bg-gradient-to-br from-gold-300 via-gold-500 to-gold-600">
+        <span class="font-display text-xl font-bold text-ink-950">P</span>
+      </div>
+      <h1 class="font-display text-xl font-semibold text-slate-100">Presenter Pro</h1>
+      <p class="text-xs text-slate-500 uppercase tracking-wider">Remote Controller</p>
+    </div>
+
+    <div class="w-full max-w-xs flex flex-col gap-3">
+      <div class="flex flex-col gap-1">
+        <label class="text-[11px] uppercase tracking-wider text-slate-400">Email</label>
+        <input id="login-email" type="email" autocomplete="email"
+          class="bg-ink-800 border border-white/10 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-gold-500/50"
+          placeholder="you@example.com" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="text-[11px] uppercase tracking-wider text-slate-400">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password"
+          class="bg-ink-800 border border-white/10 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-gold-500/50"
+          placeholder="••••••••" />
+      </div>
+      <p id="login-error" class="text-xs text-red-400 min-h-[1rem]"></p>
+      <button id="login-btn"
+        class="tap-btn w-full py-3 bg-gradient-to-r from-gold-500 to-gold-600 text-ink-950 font-bold rounded-xl text-sm transition">
+        Sign In
+      </button>
+    </div>
+    <p class="text-[11px] text-slate-600 text-center max-w-xs">Sign in with the same account as your presenter device to sync slides and send remote commands.</p>
+  </div>
+
+  <!-- ── Main Remote Screen (hidden until signed in) ───────────────────── -->
+  <div id="remote-main-screen" class="hidden flex-col h-full">
+
+  <!-- Top Bar -->
+  <header class="h-14 px-4 border-b border-white/5 bg-ink-900/90 backdrop-blur-md flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="h-7 w-7 rounded-lg grid place-items-center bg-gradient-to-br from-gold-300 via-gold-500 to-gold-600 shadow-gold">
+        <span class="font-display text-xs font-semibold text-ink-950">P</span>
+      </div>
+      <div>
+        <h1 class="font-display text-sm font-semibold text-slate-100 leading-none">Presenter Pro</h1>
+        <p class="text-[9px] uppercase tracking-wider text-slate-500 mt-0.5">Mobile Remote</p>
+      </div>
+    </div>
+
+    <!-- Live indicator badge -->
+    <div class="flex items-center gap-2">
+      <!-- Cloud sync chip (shown when signed in) -->
+      <span id="remote-cloud-chip" class="hidden items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-medium border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
+        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+        <span id="remote-user-label" class="max-w-[80px] truncate"></span>
+        <button id="remote-signout-btn" class="ml-1 text-slate-500 hover:text-slate-300 transition" title="Sign out">✕</button>
+      </span>
+      <span id="remote-live-chip" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border border-white/5 bg-ink-800 text-slate-400">
+        <span id="remote-live-dot" class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>
+        <span id="remote-live-label">Idle</span>
+      </span>
+      <span id="remote-counter" class="font-mono text-xs text-gold-400 px-2 py-0.5 rounded bg-gold-500/10 border border-gold-500/20">0 / 0</span>
+    </div>
+  </header>
+
+  <!-- Slide Display Container -->
+  <main class="flex-1 flex flex-col p-4 gap-3 min-h-0 overflow-y-auto">
+
+    <!-- Current Live Slide Card -->
+    <div class="panel flex-1 flex flex-col bg-ink-900/80 border border-white/10 rounded-2xl p-4 shadow-xl overflow-hidden relative">
+      <div class="flex items-center justify-between pb-2 border-b border-white/5 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-[9px] uppercase tracking-widest text-gold-400 font-semibold">Live on Screen</span>
+          <span id="remote-slide-label" class="text-xs px-2 py-0.5 rounded-md bg-white/5 text-slate-300 truncate max-w-[150px]"></span>
+        </div>
+        <span id="remote-deck-title" class="text-[11px] text-slate-500 truncate max-w-[140px]">No Program</span>
+      </div>
+
+      <div class="flex-1 grid place-items-center my-auto p-2 text-center overflow-y-auto">
+        <p id="remote-slide-text" class="font-display text-lg sm:text-xl md:text-2xl text-slate-100 whitespace-pre-line leading-relaxed">
+          Waiting for live slides…
+        </p>
+      </div>
+
+      <!-- Quick status flags -->
+      <div id="remote-flags" class="flex gap-1.5 pt-2 border-t border-white/5 text-[10px] shrink-0">
+        <span id="flag-black" class="hidden px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">BLACKOUT</span>
+        <span id="flag-clear" class="hidden px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-medium">CLEAR</span>
+        <span id="flag-lt" class="hidden px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-medium">LOWER 3RD</span>
+      </div>
+    </div>
+
+    <!-- Next Slide Preview Bar -->
+    <div class="bg-ink-850/90 border border-white/5 rounded-xl p-3 shrink-0 flex items-center justify-between gap-3">
+      <div class="min-w-0 flex-1">
+        <span class="text-[9px] uppercase tracking-wider text-slate-500 block">Up Next</span>
+        <p id="remote-next-text" class="text-xs text-slate-400 truncate mt-0.5">End of presentation</p>
+      </div>
+      <span class="shrink-0 text-slate-600 text-xs">⏭</span>
+    </div>
+  </main>
+
+  <!-- Big Thumb Controller Buttons -->
+  <footer class="p-4 bg-ink-900 border-t border-white/5 shrink-0 space-y-2.5">
+    <!-- Primary Next & Previous buttons -->
+    <div class="grid grid-cols-2 gap-3 h-20">
+      <button id="btn-remote-prev" class="tap-btn bg-ink-800 hover:bg-ink-700 active:bg-ink-750 text-slate-200 border border-white/10 rounded-2xl flex flex-col items-center justify-center gap-1 transition shadow-lg">
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+        <span class="text-xs font-semibold tracking-wide">PREVIOUS</span>
+      </button>
+
+      <button id="btn-remote-next" class="tap-btn bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-ink-950 font-bold border border-gold-400/40 rounded-2xl flex flex-col items-center justify-center gap-1 transition shadow-gold">
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
+        <span class="text-xs tracking-wider">NEXT SLIDE</span>
+      </button>
+    </div>
+
+    <!-- Utility Toggles -->
+    <div class="grid grid-cols-3 gap-2">
+      <button id="btn-remote-black" class="tap-btn py-2.5 bg-ink-800 hover:bg-ink-700 border border-white/5 rounded-xl text-xs font-medium text-slate-300 flex items-center justify-center gap-1.5 transition">
+        <span class="h-2 w-2 rounded-full bg-amber-400"></span> Blackout
+      </button>
+      <button id="btn-remote-clear" class="tap-btn py-2.5 bg-ink-800 hover:bg-ink-700 border border-white/5 rounded-xl text-xs font-medium text-slate-300 flex items-center justify-center gap-1.5 transition">
+        <span class="h-2 w-2 rounded-full bg-blue-400"></span> Clear Text
+      </button>
+      <button id="btn-remote-lt" class="tap-btn py-2.5 bg-ink-800 hover:bg-ink-700 border border-white/5 rounded-xl text-xs font-medium text-slate-300 flex items-center justify-center gap-1.5 transition">
+        <span class="h-2 w-2 rounded-full bg-purple-400"></span> Lower 3rd
+      </button>
+    </div>
+  </footer>
+
+  </div><!-- /#remote-main-screen -->
+
+  <!-- Remote Controller Script: self-contained Firebase (named app) + BroadcastChannel fallback -->
+  <script type="module">
+    const SDK = 'https://www.gstatic.com/firebasejs/11.6.0';
+    const STORAGE_KEY = 'presenter-pro:live';
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('presenter-pro:live') : null;
+
+    // ── UI refs ──────────────────────────────────────────────────────────────
+    const loginScreen   = document.getElementById('remote-login-screen');
+    const remoteScreen  = document.getElementById('remote-main-screen');
+    const loginEmail    = document.getElementById('login-email');
+    const loginPassword = document.getElementById('login-password');
+    const loginBtn      = document.getElementById('login-btn');
+    const loginError    = document.getElementById('login-error');
+    const signOutBtn    = document.getElementById('remote-signout-btn');
+    const userLabel     = document.getElementById('remote-user-label');
+    const cloudChip     = document.getElementById('remote-cloud-chip');
+
+    // ── State ────────────────────────────────────────────────────────────────
+    let firebaseReady = false;
+    let cloudAuth = null, cloudAuthMod = null, cloudDb = null, cloudFs = null;
+    let currentUid = null;
+    let _unsubState = null, _unsubCmd = null;
+
+    // ── Local send (same machine via BroadcastChannel / localStorage) ────────
+    function sendLocal(cmd) {
+      channel?.postMessage({ type: 'command', command: cmd });
+      try { localStorage.setItem('presenter-pro:cmd', JSON.stringify({ cmd, t: Date.now() })); } catch {}
+    }
+
+    // ── Cloud send (cross-device via Firestore) ───────────────────────────────
+    async function sendCloud(cmd) {
+      if (!cloudDb || !cloudFs || !currentUid) return;
+      try {
+        const ref = cloudFs.doc(cloudDb, 'users', currentUid, 'live', 'command');
+        await cloudFs.setDoc(ref, { cmd, _sentAt: Date.now() }, { merge: false });
+      } catch (e) { console.warn('[Remote] cloud cmd failed', e.message); }
+    }
+
+    function send(cmd) {
+      sendLocal(cmd);
+      sendCloud(cmd);
+      if (navigator.vibrate) navigator.vibrate(25);
+    }
+
+    // ── Render live state ────────────────────────────────────────────────────
+    function render(data) {
+      if (!data) return;
+      const chip       = document.getElementById('remote-live-chip');
+      const dot        = document.getElementById('remote-live-dot');
+      const liveLabel  = document.getElementById('remote-live-label');
+      const counter    = document.getElementById('remote-counter');
+      const slideText  = document.getElementById('remote-slide-text');
+      const slideLabel = document.getElementById('remote-slide-label');
+      const deckTitle  = document.getElementById('remote-deck-title');
+      const nextText   = document.getElementById('remote-next-text');
+      const flagBlack  = document.getElementById('flag-black');
+      const flagClear  = document.getElementById('flag-clear');
+      const flagLt     = document.getElementById('flag-lt');
+
+      const total = data.total || 0;
+      const idx   = (data.index ?? 0) + 1;
+      counter.textContent   = `${total ? idx : 0} / ${total}`;
+      deckTitle.textContent = data.title || 'Presenter Pro';
+
+      flagBlack.classList.toggle('hidden', !data.blackout);
+      flagClear.classList.toggle('hidden', !data.clear);
+      flagLt.classList.toggle('hidden',    !data.lowerThird);
+
+      if (data.blackout) {
+        chip.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border border-amber-500/20 bg-amber-500/10 text-amber-300';
+        dot.className  = 'h-1.5 w-1.5 rounded-full bg-amber-400';
+        liveLabel.textContent = 'Blackout';
+      } else if (data.slide) {
+        chip.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border border-emerald-500/20 bg-emerald-500/10 text-emerald-300';
+        dot.className  = 'h-1.5 w-1.5 rounded-full bg-emerald-400';
+        liveLabel.textContent = data.clear ? 'Clear' : 'Live';
+      } else {
+        chip.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border border-white/5 bg-ink-800 text-slate-400';
+        dot.className  = 'h-1.5 w-1.5 rounded-full bg-slate-500';
+        liveLabel.textContent = 'Idle';
+      }
+
+      if (data.slide) {
+        slideText.textContent = data.slide.text || '(Background Only)';
+        slideLabel.textContent = data.slide.label || 'Slide';
+        slideLabel.classList.remove('hidden');
+      } else {
+        slideText.textContent = 'No presentation is currently live.';
+        slideLabel.classList.add('hidden');
+      }
+
+      nextText.textContent = data.nextSlide
+        ? ((data.nextSlide.text || '').replace(/\s+/g, ' ').trim() || data.nextSlide.label || 'Next slide')
+        : 'End of queue';
+    }
+
+    // ── Cloud: listen to live session pushed by desktop ────────────────────
+    function startCloudListeners(uid) {
+      if (_unsubState) { _unsubState(); _unsubState = null; }
+
+      const sessionRef = cloudFs.doc(cloudDb, 'users', uid, 'live', 'session');
+      _unsubState = cloudFs.onSnapshot(sessionRef, (snap) => {
+        if (snap.exists()) render(snap.data());
+      }, (err) => console.warn('[Remote] session listen error:', err.message));
+    }
+
+    function stopCloudListeners() {
+      if (_unsubState) { _unsubState(); _unsubState = null; }
+    }
+
+    // ── Auth: show/hide screens ───────────────────────────────────────────
+    function showLogin() {
+      loginScreen.classList.remove('hidden');
+      remoteScreen.classList.add('hidden');
+      cloudChip.classList.add('hidden');
+    }
+
+    function showRemote(email, uid) {
+      loginScreen.classList.add('hidden');
+      remoteScreen.classList.remove('hidden');
+      remoteScreen.style.display = 'flex';
+      currentUid = uid;
+      userLabel.textContent = email || '';
+      cloudChip.classList.remove('hidden');
+      cloudChip.style.display = 'flex';
+      startCloudListeners(uid);
+      // Also try local state immediately
+      const local = readLive();
+      if (local) render(local);
+    }
+
+    // ── Firebase init (named app "presenter-pro-remote") ──────────────────
+    async function initFirebase() {
+      const cfg = window.PRESENTER_PRO_FIREBASE_CONFIG;
+      if (!cfg?.apiKey) return;
+
+      try {
+        const [appMod, authModule, firestoreMod] = await Promise.all([
+          import(`${SDK}/firebase-app.js`),
+          import(`${SDK}/firebase-auth.js`),
+          import(`${SDK}/firebase-firestore.js`)
+        ]);
+
+        // Use a unique named app so it NEVER shares state with the main tab's default app
+        let app;
+        try {
+          app = appMod.getApp('presenter-pro-remote');
+        } catch {
+          app = appMod.initializeApp(cfg, 'presenter-pro-remote');
+        }
+
+        cloudAuth    = authModule.getAuth(app);
+        cloudAuthMod = authModule;
+        try {
+          cloudDb = firestoreMod.initializeFirestore(app, { experimentalForceLongPolling: true });
+        } catch {
+          cloudDb = firestoreMod.getFirestore(app);
+        }
+        cloudFs      = firestoreMod;
+        firebaseReady = true;
+
+        // Restore saved session on this page
+        await authModule.setPersistence(cloudAuth, authModule.browserLocalPersistence).catch(() => {});
+
+        authModule.onAuthStateChanged(cloudAuth, (user) => {
+          if (user) {
+            showRemote(user.email, user.uid);
+          } else {
+            stopCloudListeners();
+            currentUid = null;
+            showLogin();
+          }
+        });
+
+      } catch (err) {
+        console.warn('[Remote] Firebase init failed:', err);
+        // Fall through — local BroadcastChannel still works
+        showRemote('Local mode', null);
+      }
+    }
+
+    // ── Login form ────────────────────────────────────────────────────────
+    loginBtn.addEventListener('click', async () => {
+      loginError.textContent = '';
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Signing in…';
+      try {
+        await cloudAuthMod.signInWithEmailAndPassword(cloudAuth, loginEmail.value.trim(), loginPassword.value);
+      } catch (err) {
+        const msgs = {
+          'auth/invalid-credential': 'Incorrect email or password.',
+          'auth/invalid-login-credentials': 'Incorrect email or password.',
+          'auth/user-not-found': 'No account with that email.',
+          'auth/wrong-password': 'Incorrect password.',
+          'auth/too-many-requests': 'Too many attempts — wait a moment.',
+          'auth/network-request-failed': 'No internet connection.'
+        };
+        loginError.textContent = msgs[err.code] || err.message || 'Sign-in failed.';
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Sign In';
+      }
+    });
+
+    loginPassword.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loginBtn.click();
+    });
+
+    signOutBtn.addEventListener('click', async () => {
+      stopCloudListeners();
+      await cloudAuthMod?.signOut(cloudAuth).catch(() => {});
+    });
+
+    // ── Local state helpers ────────────────────────────────────────────────
+    function readLive() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { return null; }
+    }
+
+    // ── BroadcastChannel (same-machine sync) ──────────────────────────────
+    if (channel) {
+      channel.addEventListener('message', (e) => {
+        if (e.data?.type === 'state') render(e.data.payload);
+      });
+    }
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) render(readLive());
+    });
+    channel?.postMessage({ type: 'output:ready' });
+
+    // ── Button listeners ──────────────────────────────────────────────────
+    document.getElementById('btn-remote-next').addEventListener('click',  () => send('next'));
+    document.getElementById('btn-remote-prev').addEventListener('click',  () => send('prev'));
+    document.getElementById('btn-remote-black').addEventListener('click', () => send('black'));
+    document.getElementById('btn-remote-clear').addEventListener('click', () => send('clear'));
+    document.getElementById('btn-remote-lt').addEventListener('click',    () => send('lower-third'));
+
+    // ── Keyboard / Bluetooth media keys ───────────────────────────────────
+    document.addEventListener('keydown', (e) => {
+      const isNext = e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'MediaTrackNext' || e.key === 'VolumeUp';
+      const isPrev = e.key === 'ArrowLeft'  || e.key === 'PageUp'  || e.key === 'MediaTrackPrevious' || e.key === 'VolumeDown';
+      if (isNext)                                                     { e.preventDefault(); send('next'); }
+      else if (isPrev)                                                { e.preventDefault(); send('prev'); }
+      else if (e.key.toLowerCase() === 'b' || e.key === 'MediaStop') { send('black'); }
+      else if (e.key.toLowerCase() === 'c' || e.key === 'MediaPlayPause') { send('clear'); }
+    });
+
+    // ── Boot ──────────────────────────────────────────────────────────────
+    initFirebase();
+  </script>
+</body>
+</html>
